@@ -1,22 +1,49 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: SkillMatch Africa API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: users
+    description: User profile operations
+  - name: skills
+    description: Skills operations
+  - name: jobs
+    description: Job and opportunity operations
+  - name: applications
+    description: Job application operations
+  - name: portfolio
+    description: Portfolio operations
+  - name: messages
+    description: Messaging operations
+  - name: reviews
+    description: Ratings and reviews
+  - name: courses
+    description: Learning hub operations
+  - name: notifications
+    description: Notification operations
+  - name: badges
+    description: Badges and achievements
+  - name: roadmap
+    description: Career roadmap operations
+  - name: ai
+    description: AI Career Coach operations
+  - name: dashboard
+    description: Dashboard aggregates
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +51,1691 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # AUTH
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  # USERS / PROFILES
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List talent profiles (marketplace)
+      parameters:
+        - name: skill
+          in: query
+          schema: { type: string }
+        - name: country
+          in: query
+          schema: { type: string }
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: minRating
+          in: query
+          schema: { type: number }
+        - name: available
+          in: query
+          schema: { type: boolean }
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20 }
+      responses:
+        "200":
+          description: List of talent profiles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserListResponse"
+
+  /users/{userId}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get a user profile
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "404":
+          description: Not found
+
+  /users/{userId}/profile:
+    patch:
+      operationId: updateProfile
+      tags: [users]
+      summary: Update user profile
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileUpdate"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  /users/{userId}/skills:
+    get:
+      operationId: getUserSkills
+      tags: [users]
+      summary: Get a user's skills
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: User skills
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserSkill"
+
+    post:
+      operationId: addUserSkill
+      tags: [users]
+      summary: Add a skill to user profile
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserSkillInput"
+      responses:
+        "201":
+          description: Skill added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSkill"
+
+  /users/{userId}/skills/{skillId}:
+    delete:
+      operationId: removeUserSkill
+      tags: [users]
+      summary: Remove a skill from user profile
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: skillId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Skill removed
+
+  # SKILLS (catalog)
+  /skills:
+    get:
+      operationId: listSkills
+      tags: [skills]
+      summary: List all skill categories and skills
+      parameters:
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: search
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: List of skills
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Skill"
+
+  /skills/categories:
+    get:
+      operationId: listSkillCategories
+      tags: [skills]
+      summary: List skill categories with counts
+      responses:
+        "200":
+          description: Skill categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SkillCategory"
+
+  # JOBS
+  /jobs:
+    get:
+      operationId: listJobs
+      tags: [jobs]
+      summary: List job opportunities
+      parameters:
+        - name: type
+          in: query
+          schema: { type: string }
+        - name: country
+          in: query
+          schema: { type: string }
+        - name: skill
+          in: query
+          schema: { type: string }
+        - name: remote
+          in: query
+          schema: { type: boolean }
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20 }
+      responses:
+        "200":
+          description: List of jobs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobListResponse"
+
+    post:
+      operationId: createJob
+      tags: [jobs]
+      summary: Post a new job opportunity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JobInput"
+      responses:
+        "201":
+          description: Job created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+
+  /jobs/{jobId}:
+    get:
+      operationId: getJob
+      tags: [jobs]
+      summary: Get job details
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Job details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "404":
+          description: Not found
+
+    patch:
+      operationId: updateJob
+      tags: [jobs]
+      summary: Update a job posting
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JobUpdate"
+      responses:
+        "200":
+          description: Updated job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+
+    delete:
+      operationId: deleteJob
+      tags: [jobs]
+      summary: Delete a job posting
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Deleted
+
+  /jobs/featured:
+    get:
+      operationId: getFeaturedJobs
+      tags: [jobs]
+      summary: Get featured/trending jobs
+      responses:
+        "200":
+          description: Featured jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Job"
+
+  /jobs/saved:
+    get:
+      operationId: getSavedJobs
+      tags: [jobs]
+      summary: Get user's saved jobs
+      responses:
+        "200":
+          description: Saved jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Job"
+
+  /jobs/{jobId}/save:
+    post:
+      operationId: saveJob
+      tags: [jobs]
+      summary: Save/unsave a job
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveJobInput"
+      responses:
+        "200":
+          description: Save status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SaveJobResult"
+
+  # APPLICATIONS
+  /applications:
+    get:
+      operationId: listApplications
+      tags: [applications]
+      summary: List applications (for current user)
+      parameters:
+        - name: jobId
+          in: query
+          schema: { type: integer }
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: List of applications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Application"
+
+    post:
+      operationId: applyToJob
+      tags: [applications]
+      summary: Apply to a job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplicationInput"
+      responses:
+        "201":
+          description: Application submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Application"
+
+  /applications/{applicationId}:
+    get:
+      operationId: getApplication
+      tags: [applications]
+      summary: Get application details
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Application"
+
+    patch:
+      operationId: updateApplication
+      tags: [applications]
+      summary: Update application status
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplicationUpdate"
+      responses:
+        "200":
+          description: Updated application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Application"
+
+  # PORTFOLIO
+  /portfolio:
+    get:
+      operationId: listPortfolioItems
+      tags: [portfolio]
+      summary: List portfolio items for a user
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Portfolio items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PortfolioItem"
+
+    post:
+      operationId: createPortfolioItem
+      tags: [portfolio]
+      summary: Add portfolio item
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PortfolioItemInput"
+      responses:
+        "201":
+          description: Portfolio item created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortfolioItem"
+
+  /portfolio/{itemId}:
+    patch:
+      operationId: updatePortfolioItem
+      tags: [portfolio]
+      summary: Update portfolio item
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PortfolioItemUpdate"
+      responses:
+        "200":
+          description: Updated item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortfolioItem"
+
+    delete:
+      operationId: deletePortfolioItem
+      tags: [portfolio]
+      summary: Delete portfolio item
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Deleted
+
+  # MESSAGES
+  /messages/conversations:
+    get:
+      operationId: listConversations
+      tags: [messages]
+      summary: List user's conversations
+      responses:
+        "200":
+          description: Conversations list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conversation"
+
+  /messages/conversations/{conversationId}:
+    get:
+      operationId: getConversation
+      tags: [messages]
+      summary: Get messages in a conversation
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Message"
+
+  /messages:
+    post:
+      operationId: sendMessage
+      tags: [messages]
+      summary: Send a message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageInput"
+      responses:
+        "201":
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  # REVIEWS
+  /reviews:
+    get:
+      operationId: listReviews
+      tags: [reviews]
+      summary: List reviews for a user
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Reviews
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Review"
+
+    post:
+      operationId: createReview
+      tags: [reviews]
+      summary: Create a review
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewInput"
+      responses:
+        "201":
+          description: Review created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+
+  # COURSES
+  /courses:
+    get:
+      operationId: listCourses
+      tags: [courses]
+      summary: List courses in the learning hub
+      parameters:
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: level
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: List of courses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Course"
+
+  /courses/{courseId}:
+    get:
+      operationId: getCourse
+      tags: [courses]
+      summary: Get course details
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Course details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+
+  /courses/{courseId}/enroll:
+    post:
+      operationId: enrollCourse
+      tags: [courses]
+      summary: Enroll in a course
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EnrollInput"
+      responses:
+        "201":
+          description: Enrolled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Enrollment"
+
+  /courses/my-courses:
+    get:
+      operationId: getMyCourses
+      tags: [courses]
+      summary: Get user's enrolled courses with progress
+      responses:
+        "200":
+          description: Enrolled courses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Enrollment"
+
+  /courses/{courseId}/progress:
+    patch:
+      operationId: updateCourseProgress
+      tags: [courses]
+      summary: Update course progress
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProgressUpdate"
+      responses:
+        "200":
+          description: Progress updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Enrollment"
+
+  # NOTIFICATIONS
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [notifications]
+      summary: List notifications for current user
+      parameters:
+        - name: unreadOnly
+          in: query
+          schema: { type: boolean }
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+
+  /notifications/{notificationId}/read:
+    patch:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark notification as read
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarkReadInput"
+      responses:
+        "200":
+          description: Marked as read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notification"
+
+  /notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      tags: [notifications]
+      summary: Mark all notifications as read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarkAllReadInput"
+      responses:
+        "200":
+          description: All marked as read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarkAllReadResponse"
+
+  # BADGES
+  /badges:
+    get:
+      operationId: listBadges
+      tags: [badges]
+      summary: List all available badges
+      responses:
+        "200":
+          description: All badges
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Badge"
+
+  /badges/user/{userId}:
+    get:
+      operationId: getUserBadges
+      tags: [badges]
+      summary: Get badges earned by a user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: User's badges
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserBadge"
+
+  # SKILL PASSPORT
+  /passport/{userId}:
+    get:
+      operationId: getSkillPassport
+      tags: [users]
+      summary: Get a user's Skill Passport
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Skill Passport
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SkillPassport"
+
+  # CAREER ROADMAP
+  /roadmap/{userId}:
+    get:
+      operationId: getCareerRoadmap
+      tags: [roadmap]
+      summary: Get a user's career roadmap/journey map
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Career roadmap
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CareerRoadmap"
+
+    patch:
+      operationId: updateCareerGoal
+      tags: [roadmap]
+      summary: Update career goal
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CareerGoalUpdate"
+      responses:
+        "200":
+          description: Updated roadmap
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CareerRoadmap"
+
+  # AI CAREER COACH
+  /ai/chat:
+    post:
+      operationId: aiChat
+      tags: [ai]
+      summary: Send a message to the AI Career Coach
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiChatInput"
+      responses:
+        "200":
+          description: AI response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiChatResult"
+
+  /ai/chat/history:
+    get:
+      operationId: getAiChatHistory
+      tags: [ai]
+      summary: Get AI chat history for current user
+      responses:
+        "200":
+          description: Chat history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AiChatMessage"
+
+  # DASHBOARD
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Get dashboard summary stats for current user
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /dashboard/recommended-jobs:
+    get:
+      operationId: getRecommendedJobs
+      tags: [dashboard]
+      summary: Get personalized job recommendations
+      responses:
+        "200":
+          description: Recommended jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Job"
+
+  /dashboard/recommended-courses:
+    get:
+      operationId: getRecommendedCourses
+      tags: [dashboard]
+      summary: Get personalized course recommendations
+      responses:
+        "200":
+          description: Recommended courses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Course"
+
+  /dashboard/platform-stats:
+    get:
+      operationId: getPlatformStats
+      tags: [dashboard]
+      summary: Get platform-wide stats (for landing page)
+      responses:
+        "200":
+          description: Platform stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformStats"
+
 components:
   schemas:
     HealthStatus:
       type: object
       properties:
+        status: { type: string }
+      required: [status]
+
+    # AUTH
+    RegisterInput:
+      type: object
+      required: [fullName, email, password, country, accountType]
+      properties:
+        fullName: { type: string }
+        email: { type: string }
+        password: { type: string }
+        country: { type: string }
+        location: { type: string }
+        accountType:
+          type: string
+          enum: [skill_provider, employer, learner]
+        phone: { type: ["string", "null"] }
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string }
+        password: { type: string }
+
+    AuthResponse:
+      type: object
+      required: [user, token]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        token: { type: string }
+
+    # USER
+    User:
+      type: object
+      required: [id, fullName, email, accountType, country, skillScore, createdAt]
+      properties:
+        id: { type: integer }
+        fullName: { type: string }
+        email: { type: string }
+        phone: { type: ["string", "null"] }
+        country: { type: string }
+        location: { type: ["string", "null"] }
+        accountType:
+          type: string
+          enum: [skill_provider, employer, learner, admin]
+        avatarUrl: { type: ["string", "null"] }
+        bio: { type: ["string", "null"] }
+        isVerified: { type: boolean }
+        isAvailable: { type: boolean }
+        skillScore: { type: integer }
+        profileCompletion: { type: integer }
+        avgRating: { type: ["number", "null"] }
+        totalReviews: { type: integer }
+        createdAt: { type: string }
+
+    UserProfile:
+      type: object
+      required: [id, fullName, email, accountType, country, skillScore, createdAt]
+      properties:
+        id: { type: integer }
+        fullName: { type: string }
+        email: { type: string }
+        phone: { type: ["string", "null"] }
+        country: { type: string }
+        location: { type: ["string", "null"] }
+        accountType:
+          type: string
+          enum: [skill_provider, employer, learner, admin]
+        avatarUrl: { type: ["string", "null"] }
+        bio: { type: ["string", "null"] }
+        isVerified: { type: boolean }
+        isAvailable: { type: boolean }
+        skillScore: { type: integer }
+        profileCompletion: { type: integer }
+        avgRating: { type: ["number", "null"] }
+        totalReviews: { type: integer }
+        languages: { type: array, items: { type: string } }
+        experience:
+          type: array
+          items:
+            $ref: "#/components/schemas/Experience"
+        education:
+          type: array
+          items:
+            $ref: "#/components/schemas/Education"
+        certifications:
+          type: array
+          items:
+            $ref: "#/components/schemas/Certification"
+        skills:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserSkill"
+        portfolio:
+          type: array
+          items:
+            $ref: "#/components/schemas/PortfolioItem"
+        createdAt: { type: string }
+
+    UserListResponse:
+      type: object
+      required: [users, total, page, limit]
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+        total: { type: integer }
+        page: { type: integer }
+        limit: { type: integer }
+
+    ProfileUpdate:
+      type: object
+      properties:
+        fullName: { type: string }
+        bio: { type: string }
+        location: { type: string }
+        phone: { type: string }
+        avatarUrl: { type: string }
+        languages: { type: array, items: { type: string } }
+        isAvailable: { type: boolean }
+        experience:
+          type: array
+          items:
+            $ref: "#/components/schemas/Experience"
+        education:
+          type: array
+          items:
+            $ref: "#/components/schemas/Education"
+        certifications:
+          type: array
+          items:
+            $ref: "#/components/schemas/Certification"
+
+    Experience:
+      type: object
+      required: [title, company, startDate]
+      properties:
+        title: { type: string }
+        company: { type: string }
+        location: { type: ["string", "null"] }
+        startDate: { type: string }
+        endDate: { type: ["string", "null"] }
+        current: { type: boolean }
+        description: { type: ["string", "null"] }
+
+    Education:
+      type: object
+      required: [degree, institution, startYear]
+      properties:
+        degree: { type: string }
+        institution: { type: string }
+        field: { type: ["string", "null"] }
+        startYear: { type: integer }
+        endYear: { type: ["integer", "null"] }
+        current: { type: boolean }
+
+    Certification:
+      type: object
+      required: [name, issuer]
+      properties:
+        name: { type: string }
+        issuer: { type: string }
+        issueDate: { type: ["string", "null"] }
+        expiryDate: { type: ["string", "null"] }
+        credentialUrl: { type: ["string", "null"] }
+
+    # SKILLS
+    Skill:
+      type: object
+      required: [id, name, category]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        category: { type: string }
+        totalProviders: { type: integer }
+
+    SkillCategory:
+      type: object
+      required: [name, count]
+      properties:
+        name: { type: string }
+        count: { type: integer }
+        icon: { type: string }
+
+    UserSkill:
+      type: object
+      required: [id, name, category, level]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        category: { type: string }
+        level:
+          type: string
+          enum: [beginner, intermediate, advanced, expert]
+
+    UserSkillInput:
+      type: object
+      required: [name, level]
+      properties:
+        name: { type: string }
+        category: { type: string }
+        level:
+          type: string
+          enum: [beginner, intermediate, advanced, expert]
+
+    # JOBS
+    Job:
+      type: object
+      required: [id, title, description, type, postedById, country, deadline, createdAt]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        description: { type: string }
+        type:
+          type: string
+          enum: [full_time, freelance, internship, part_time, remote, volunteer]
+        requiredSkills: { type: array, items: { type: string } }
+        budget: { type: ["string", "null"] }
+        country: { type: string }
+        location: { type: ["string", "null"] }
+        isRemote: { type: boolean }
+        deadline: { type: string }
         status:
           type: string
-      required:
-        - status
+          enum: [active, closed, draft]
+        applicationsCount: { type: integer }
+        postedById: { type: integer }
+        postedByName: { type: string }
+        postedByAvatar: { type: ["string", "null"] }
+        isSaved: { type: boolean }
+        createdAt: { type: string }
 
+    JobInput:
+      type: object
+      required: [title, description, type, country, deadline]
+      properties:
+        title: { type: string }
+        description: { type: string }
+        type:
+          type: string
+          enum: [full_time, freelance, internship, part_time, remote, volunteer]
+        requiredSkills: { type: array, items: { type: string } }
+        budget: { type: string }
+        country: { type: string }
+        location: { type: string }
+        isRemote: { type: boolean }
+        deadline: { type: string }
+
+    JobUpdate:
+      type: object
+      properties:
+        title: { type: string }
+        description: { type: string }
+        requiredSkills: { type: array, items: { type: string } }
+        budget: { type: string }
+        deadline: { type: string }
+        status:
+          type: string
+          enum: [active, closed, draft]
+
+    JobListResponse:
+      type: object
+      required: [jobs, total, page, limit]
+      properties:
+        jobs:
+          type: array
+          items:
+            $ref: "#/components/schemas/Job"
+        total: { type: integer }
+        page: { type: integer }
+        limit: { type: integer }
+
+    SaveJobInput:
+      type: object
+      required: [saved]
+      properties:
+        saved: { type: boolean }
+
+    SaveJobResult:
+      type: object
+      required: [saved]
+      properties:
+        saved: { type: boolean }
+
+    # APPLICATIONS
+    Application:
+      type: object
+      required: [id, jobId, applicantId, status, createdAt]
+      properties:
+        id: { type: integer }
+        jobId: { type: integer }
+        jobTitle: { type: string }
+        applicantId: { type: integer }
+        applicantName: { type: string }
+        applicantAvatar: { type: ["string", "null"] }
+        coverLetter: { type: ["string", "null"] }
+        status:
+          type: string
+          enum: [pending, reviewing, shortlisted, rejected, hired]
+        createdAt: { type: string }
+
+    ApplicationInput:
+      type: object
+      required: [jobId]
+      properties:
+        jobId: { type: integer }
+        coverLetter: { type: string }
+
+    ApplicationUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [pending, reviewing, shortlisted, rejected, hired]
+
+    # PORTFOLIO
+    PortfolioItem:
+      type: object
+      required: [id, userId, title, type, createdAt]
+      properties:
+        id: { type: integer }
+        userId: { type: integer }
+        title: { type: string }
+        description: { type: ["string", "null"] }
+        type:
+          type: string
+          enum: [image, video, document, certificate, project]
+        url: { type: ["string", "null"] }
+        thumbnailUrl: { type: ["string", "null"] }
+        tags: { type: array, items: { type: string } }
+        createdAt: { type: string }
+
+    PortfolioItemInput:
+      type: object
+      required: [title, type]
+      properties:
+        title: { type: string }
+        description: { type: string }
+        type:
+          type: string
+          enum: [image, video, document, certificate, project]
+        url: { type: string }
+        thumbnailUrl: { type: string }
+        tags: { type: array, items: { type: string } }
+
+    PortfolioItemUpdate:
+      type: object
+      properties:
+        title: { type: string }
+        description: { type: string }
+        url: { type: string }
+        thumbnailUrl: { type: string }
+        tags: { type: array, items: { type: string } }
+
+    # MESSAGES
+    Conversation:
+      type: object
+      required: [id, participantId, participantName, lastMessage, unreadCount, updatedAt]
+      properties:
+        id: { type: integer }
+        participantId: { type: integer }
+        participantName: { type: string }
+        participantAvatar: { type: ["string", "null"] }
+        lastMessage: { type: string }
+        unreadCount: { type: integer }
+        updatedAt: { type: string }
+
+    Message:
+      type: object
+      required: [id, conversationId, senderId, content, createdAt]
+      properties:
+        id: { type: integer }
+        conversationId: { type: integer }
+        senderId: { type: integer }
+        senderName: { type: string }
+        senderAvatar: { type: ["string", "null"] }
+        content: { type: string }
+        fileUrl: { type: ["string", "null"] }
+        isRead: { type: boolean }
+        createdAt: { type: string }
+
+    MessageInput:
+      type: object
+      required: [recipientId, content]
+      properties:
+        recipientId: { type: integer }
+        content: { type: string }
+        fileUrl: { type: string }
+        conversationId: { type: ["integer", "null"] }
+
+    # REVIEWS
+    Review:
+      type: object
+      required: [id, reviewerId, revieweeId, overallRating, createdAt]
+      properties:
+        id: { type: integer }
+        reviewerId: { type: integer }
+        reviewerName: { type: string }
+        reviewerAvatar: { type: ["string", "null"] }
+        revieweeId: { type: integer }
+        comment: { type: ["string", "null"] }
+        overallRating: { type: number }
+        communicationRating: { type: ["number", "null"] }
+        professionalismRating: { type: ["number", "null"] }
+        qualityRating: { type: ["number", "null"] }
+        timelinessRating: { type: ["number", "null"] }
+        createdAt: { type: string }
+
+    ReviewInput:
+      type: object
+      required: [revieweeId, overallRating]
+      properties:
+        revieweeId: { type: integer }
+        comment: { type: string }
+        overallRating: { type: number }
+        communicationRating: { type: number }
+        professionalismRating: { type: number }
+        qualityRating: { type: number }
+        timelinessRating: { type: number }
+
+    # COURSES
+    Course:
+      type: object
+      required: [id, title, description, category, level, createdAt]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        description: { type: string }
+        category: { type: string }
+        level:
+          type: string
+          enum: [beginner, intermediate, advanced]
+        thumbnailUrl: { type: ["string", "null"] }
+        duration: { type: ["string", "null"] }
+        instructor: { type: ["string", "null"] }
+        tags: { type: array, items: { type: string } }
+        enrollmentCount: { type: integer }
+        rating: { type: ["number", "null"] }
+        isFree: { type: boolean }
+        createdAt: { type: string }
+
+    Enrollment:
+      type: object
+      required: [id, userId, courseId, progress, enrolledAt]
+      properties:
+        id: { type: integer }
+        userId: { type: integer }
+        courseId: { type: integer }
+        courseTitle: { type: string }
+        courseThumbnail: { type: ["string", "null"] }
+        progress: { type: integer }
+        completedAt: { type: ["string", "null"] }
+        enrolledAt: { type: string }
+
+    EnrollInput:
+      type: object
+      required: [courseId]
+      properties:
+        courseId: { type: integer }
+
+    ProgressUpdate:
+      type: object
+      required: [progress]
+      properties:
+        progress: { type: integer }
+
+    # NOTIFICATIONS
+    Notification:
+      type: object
+      required: [id, userId, type, title, message, isRead, createdAt]
+      properties:
+        id: { type: integer }
+        userId: { type: integer }
+        type:
+          type: string
+          enum: [job, message, application, course, profile, verification, badge]
+        title: { type: string }
+        message: { type: string }
+        linkUrl: { type: ["string", "null"] }
+        isRead: { type: boolean }
+        createdAt: { type: string }
+
+    MarkReadInput:
+      type: object
+      required: [isRead]
+      properties:
+        isRead: { type: boolean }
+
+    MarkAllReadInput:
+      type: object
+      properties:
+        placeholder: { type: ["string", "null"] }
+
+    MarkAllReadResponse:
+      type: object
+      required: [count]
+      properties:
+        count: { type: integer }
+
+    # BADGES
+    Badge:
+      type: object
+      required: [id, name, description, icon, criteria]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: string }
+        icon: { type: string }
+        criteria: { type: string }
+        tier:
+          type: string
+          enum: [bronze, silver, gold, platinum]
+
+    UserBadge:
+      type: object
+      required: [badgeId, name, description, icon, tier, earnedAt]
+      properties:
+        badgeId: { type: integer }
+        name: { type: string }
+        description: { type: string }
+        icon: { type: string }
+        tier:
+          type: string
+          enum: [bronze, silver, gold, platinum]
+        earnedAt: { type: string }
+
+    # SKILL PASSPORT
+    SkillPassport:
+      type: object
+      required: [userId, fullName, skillScore, skills, badges, totalProjectsCompleted, totalReviews, avgRating, generatedAt]
+      properties:
+        userId: { type: integer }
+        fullName: { type: string }
+        avatarUrl: { type: ["string", "null"] }
+        country: { type: string }
+        skillScore: { type: integer }
+        isVerified: { type: boolean }
+        skills:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserSkill"
+        badges:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserBadge"
+        certifications:
+          type: array
+          items:
+            $ref: "#/components/schemas/Certification"
+        totalProjectsCompleted: { type: integer }
+        totalReviews: { type: integer }
+        avgRating: { type: ["number", "null"] }
+        generatedAt: { type: string }
+
+    # CAREER ROADMAP
+    CareerRoadmap:
+      type: object
+      required: [userId, currentLevel, goalTitle, milestones, overallProgress]
+      properties:
+        userId: { type: integer }
+        currentLevel:
+          type: string
+          enum: [beginner, intermediate, advanced, expert]
+        goalTitle: { type: string }
+        goalDescription: { type: ["string", "null"] }
+        overallProgress: { type: integer }
+        milestones:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoadmapMilestone"
+        updatedAt: { type: string }
+
+    RoadmapMilestone:
+      type: object
+      required: [id, title, order, status]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        description: { type: ["string", "null"] }
+        order: { type: integer }
+        status:
+          type: string
+          enum: [locked, in_progress, completed]
+        completedAt: { type: ["string", "null"] }
+        linkedCourseId: { type: ["integer", "null"] }
+
+    CareerGoalUpdate:
+      type: object
+      required: [goalTitle]
+      properties:
+        goalTitle: { type: string }
+        goalDescription: { type: string }
+        currentLevel:
+          type: string
+          enum: [beginner, intermediate, advanced, expert]
+
+    # AI
+    AiChatInput:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+        context:
+          type: string
+          enum: [career_guidance, job_recommendation, cv_assistance, interview_prep, pricing_advice, general]
+
+    AiChatResult:
+      type: object
+      required: [message, sessionId]
+      properties:
+        message: { type: string }
+        sessionId: { type: string }
+        suggestions: { type: array, items: { type: string } }
+
+    AiChatMessage:
+      type: object
+      required: [id, role, content, createdAt]
+      properties:
+        id: { type: integer }
+        role:
+          type: string
+          enum: [user, assistant]
+        content: { type: string }
+        context: { type: ["string", "null"] }
+        createdAt: { type: string }
+
+    # DASHBOARD
+    DashboardStats:
+      type: object
+      required: [profileCompletion, jobsApplied, savedJobs, unreadMessages, unreadNotifications, skillScore, coursesEnrolled, coursesCompleted, badgesEarned]
+      properties:
+        profileCompletion: { type: integer }
+        jobsApplied: { type: integer }
+        savedJobs: { type: integer }
+        unreadMessages: { type: integer }
+        unreadNotifications: { type: integer }
+        skillScore: { type: integer }
+        coursesEnrolled: { type: integer }
+        coursesCompleted: { type: integer }
+        badgesEarned: { type: integer }
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityItem"
+
+    ActivityItem:
+      type: object
+      required: [id, type, description, createdAt]
+      properties:
+        id: { type: integer }
+        type: { type: string }
+        description: { type: string }
+        createdAt: { type: string }
+
+    PlatformStats:
+      type: object
+      required: [totalUsers, totalJobs, totalSkillProviders, totalEmployers, totalCourses, totalCountries]
+      properties:
+        totalUsers: { type: integer }
+        totalJobs: { type: integer }
+        totalSkillProviders: { type: integer }
+        totalEmployers: { type: integer }
+        totalCourses: { type: integer }
+        totalCountries: { type: integer }
+        successfulHires: { type: integer }

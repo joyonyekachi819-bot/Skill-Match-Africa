@@ -1,0 +1,20 @@
+import { pgTable, serial, integer, text, real, timestamp } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
+
+export const reviewsTable = pgTable("reviews", {
+  id: serial("id").primaryKey(),
+  reviewerId: integer("reviewer_id").notNull(),
+  revieweeId: integer("reviewee_id").notNull(),
+  comment: text("comment"),
+  overallRating: real("overall_rating").notNull(),
+  communicationRating: real("communication_rating"),
+  professionalismRating: real("professionalism_rating"),
+  qualityRating: real("quality_rating"),
+  timelinessRating: real("timeliness_rating"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const insertReviewSchema = createInsertSchema(reviewsTable).omit({ id: true, createdAt: true });
+export type InsertReview = z.infer<typeof insertReviewSchema>;
+export type Review = typeof reviewsTable.$inferSelect;
